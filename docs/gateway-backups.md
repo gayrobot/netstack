@@ -80,7 +80,7 @@ Network 10.6 offers only weekly auto-backups. The job now asks the gateway for a
 ## Update 2026-11-29: Network 11 format and EC re-key
 
 - **Outage 2026-11-12 to 2026-11-29.** The gateway's Network app auto-updated from 10.6 to 11.0. Network 11 backups no longer hold a single `db.gz`; the configuration is in `db-config.jsonl.gz` next to SQL schema files and a `backup.json`. The job's archive check rejected every backup, exiting 1 each night for 18 nights. Nobody was told: the NAS has no email sender (D5), and nothing else reads the manifest's age except the change-window gate. The check now accepts both layouts and prints the archive's contents on failure.
-- **Re-key.** The encryption cert moved from RSA-4096 to EC P-384 (ECDH key agreement, AES-256). Verified on the first stored backup: the recipient is the EC cert, and the password manager's copy of the key decrypts it to the manifest's `plain_sha256`. Older files stay encrypted to the RSA key, which stays in the password manager until they age out.
+- **Re-key.** The encryption cert moved from RSA-4096 to EC P-384 (ECDH key agreement, AES-256). Verified on the first stored backup: the recipient is the EC cert, and the password manager's copy of the key decrypts it to the manifest's `plain_sha256`. Older files are encrypted to the RSA key, which the owner deleted the same day, so they can no longer be restored. They leave the share through retention (about 2026-12-29) and the snapshots about 30 days later (backlog D6).
 
 ## Couldn't verify yet
 
