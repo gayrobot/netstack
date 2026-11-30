@@ -49,6 +49,20 @@ Template:
 - Exact payloads and object IDs: `private/changes.md`, same date and title
 - Approved by / when: not yet
 
+## 2026-11-29: Retire the RSA backup cert and key
+- Status: **proposed.** Tier 3 (backups): the owner does each step; the agent checks through the read connections
+- Target: the old RSA-4096 backup cert on the NAS and the laptop, and its private key in the password manager
+- Why: follow-up to the EC re-key below. The job no longer uses the RSA cert, so keeping it on the NAS only keeps a rollback to a key we're treating as broken
+- Found (read connection, 2026-11-29): the backup share holds 16 RSA-encrypted files (2026-10-25 to 2026-11-11, Network 10.6) and 1 EC file. The job keeps the 30 newest files; snapshots keep 30 days (14 immutable)
+- What retiring the key does and doesn't do: deleting the private key doesn't protect the RSA files if RSA really is broken; anyone holding a copy could still decrypt them without our key. The protection is the files ageing out, plus rotating the secrets inside them (a separate open item). Deleting the key early only loses our own access to the pre-Network-11 restore points, which are the only ones from before 2026-11-12
+- Diff, in order:
+  1. **Now:** delete the RSA cert from the NAS job folder and the laptop's private copy. It's public, so this loses nothing but the rollback path. After this, the re-key entry's rollback no longer applies; rolling back means a new cert
+  2. **When the share holds no RSA files** (about 2026-12-29, once 30 EC files exist at one per night): check through the read connection that every file in the share is EC-encrypted
+  3. **When the last snapshot holding an RSA file has expired** (about 30 days after step 2, so about 2027-01-28): check through the read connection that no snapshot holds one, then delete the RSA key and its passphrase from the password manager
+- Verify: step 1, the job folder lists only the EC cert and the next nightly run succeeds; steps 2 and 3 as written
+- Rollback: step 1, regenerate a cert from the RSA key, which stays in the password manager until step 3. Step 3 can't be rolled back
+- Approved by / when: not yet
+
 ## 2026-11-29: Gateway backups re-keyed from RSA to EC; job fixed for Network 11
 - Status: **applied 2026-11-29.** Tier 3 (backups): the owner made every change on the NAS; the agent edited the job script on the laptop and verified through the read connections
 - Target: the NAS backup job (encryption cert, job config, job script)
@@ -63,7 +77,7 @@ Template:
   4. Task Scheduler now saves task output, so View Result shows the error
 - Verified: a manual run exited 0 and stored a backup (controller 11.0.104); its hash matches the manifest; its CMS recipient is the EC cert (ECDH, AES-256); the password manager's copy of the key decrypts it to the manifest's `plain_sha256`
 - Rollback: point `CERT=` back to the RSA cert (still on the NAS, key still in the password manager); the old script is in the job share's snapshots
-- Left open: the NAS email sender (backlog D5, deferred by the owner); retire the RSA key once its files age out (about 30 days); whether to rotate the secrets inside the RSA-encrypted backups; the gateway, NAS and app VM RSA certs and host keys; a Network 11 test restore (D2)
+- Left open: the NAS email sender (backlog D5, deferred by the owner); retire the RSA key once its files age out (proposed above); whether to rotate the secrets inside the RSA-encrypted backups; the gateway, NAS and app VM RSA certs and host keys; a Network 11 test restore (D2)
 - Approved by / when: owner, in chat, 2026-11-29 (did each NAS step)
 
 ## 2026-11-05: Backlog B2 and B8 (smart devices to IoT VLANs by MAC; mDNS for HomeKit)
