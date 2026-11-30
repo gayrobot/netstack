@@ -50,18 +50,18 @@ Template:
 - Approved by / when: not yet
 
 ## 2026-11-29: Retire the RSA backup cert and key
-- Status: **key deleted 2026-11-29 (owner); cert removal proposed.** Tier 3 (backups): the owner does each step; the agent checks through the read connections
+- Status: **applied 2026-11-30** (key deleted 2026-11-29, cert removed by 2026-11-30, both by the owner). Tier 3 (backups): the owner does each step; the agent checks through the read connections
 - Target: the old RSA-4096 backup key in the password manager, its cert on the NAS and the laptop, and the files encrypted to it
 - Why: follow-up to the EC re-key below. The job no longer uses the RSA cert, and the owner judged the RSA-encrypted backups no longer worth keeping
 - Found (read connection, 2026-11-29): the backup share holds 16 RSA-encrypted files (2026-10-25 to 2026-11-11, Network 10.6) and 1 EC file. The job keeps the 30 newest files; snapshots keep 30 days (14 immutable)
 - Diff:
   1. **Done 2026-11-29 (owner):** deleted the RSA private key from the password manager. The 16 RSA files can no longer be decrypted by us; the only good restore point is now the EC backup from 2026-11-30 and those after it
-  2. **Proposed, now:** delete the RSA cert from the NAS job folder and the laptop's private copy. Nothing can use it any more
+  2. **Done by 2026-11-30 (owner):** deleted the RSA cert from the NAS job folder. Nothing could use it any more
   3. **Optional, owner's call:** delete the 16 RSA files from the share now rather than waiting for retention to push them out (about 2026-12-29). Snapshots still hold them until they expire (about 30 days later); immutable ones can't be deleted before then
 - What this does and doesn't do: deleting the key doesn't protect the RSA files if RSA really is broken; anyone holding a copy could decrypt them without our key. What protects them is ageing out of the share and snapshots, plus rotating the secrets inside them (a separate open item)
-- Verify: step 2, the job folder lists only the EC cert and the next nightly run succeeds. When retention or step 3 has cleared the share, every file in it is EC-encrypted
+- Verify: the scheduled run on 2026-11-30 stored a backup (archive check ok, controller 11.0.104; read connection). The read account can't list the job folder, so the cert's removal is the owner's report. When retention or step 3 has cleared the share, every file in it is EC-encrypted
 - Rollback: none. The key is gone, so the re-key entry's rollback below no longer applies; going back to RSA would mean a new key
-- Approved by / when: step 1, done by the owner, reported in chat 2026-11-29. Steps 2 and 3: not yet
+- Approved by / when: steps 1 and 2 done by the owner, reported in chat 2026-11-29 and 2026-11-30. Step 3 (deleting the RSA files early) not taken; retention clears them
 
 ## 2026-11-29: Gateway backups re-keyed from RSA to EC; job fixed for Network 11
 - Status: **applied 2026-11-29.** Tier 3 (backups): the owner made every change on the NAS; the agent edited the job script on the laptop and verified through the read connections

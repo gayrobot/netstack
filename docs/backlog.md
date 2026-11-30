@@ -76,7 +76,7 @@ The watching layer from [spec.md](spec.md). It doesn't depend on segmentation, s
 | D3 | ~~Alerts for what failed silently~~ | T1, T3 | – | – | superseded by the health detector in O2, O3 and O5, 2026-11-02 |
 | D4 | Review dates: exceptions and rubrics on 2027-01-29; read-only token rotation (automated, one approval) | T5 | 3 | S | scheduled |
 | D5 | NAS email sender, so the backup job's failure email reaches the owner; send a test email. Until O3 exists this is the only alert on a failed backup (the job failed silently for 18 nights, 2026-11-12 to 29) | T4 | owner | S | open; deferred by the owner 2026-11-29 |
-| D6 | Retire the RSA backup cert: key deleted by the owner 2026-11-29; remove the cert from the NAS job folder; optionally delete the 16 RSA-encrypted files early. See changes.md 2026-11-29 | T4 | owner | S | open |
+| D6 | ~~Retire the RSA backup cert and key~~ | T4 | owner | S | done 2026-11-30 (key and cert deleted by the owner; the RSA files age out through retention). See changes.md 2026-11-29 |
 
 ## Phase E: after the current plan
 
