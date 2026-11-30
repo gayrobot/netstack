@@ -15,11 +15,11 @@ Writer and reader are separate, so the laptop (and the agent on it) can check ba
 ## 1. Encryption key (laptop, about 5 min)
 
 ```
-openssl req -x509 -newkey rsa:4096 -days 3650 -subj "/CN=gateway-backup" \
-  -keyout gateway-backup-key.pem -out gateway-backup-cert.pem
+openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-384 -days 3650 -subj "/CN=gateway-backup-ec" \
+  -keyout gateway-backup-ec-key.pem -out gateway-backup-ec-cert.pem
 ```
-- Set a passphrase when asked.
-- Save **the key and its passphrase** in the password manager, then delete the local key file. Only `gateway-backup-cert.pem` (public) goes to the NAS.
+- Set a passphrase when asked. The key is EC P-384, not RSA (re-keyed 2026-11-29, see [changes.md](changes.md)).
+- Save **the key and its passphrase** in the password manager. **Before deleting the local key file**, download the saved copy and check it decrypts a test file encrypted to the cert; only then delete both local copies. Only the cert (public) goes to the NAS.
 
 ## 2. Gateway account (UniFi OS console)
 
