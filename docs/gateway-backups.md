@@ -35,9 +35,9 @@ admin laptop: change-window.sh open checks the manifest's age and hash
 |---|---|
 | Backup job credentials are stolen | Dedicated gateway account with the **lowest role that can download backups** (test View Only first); a password file readable only by the job user (mode 600); the job user can't log in to DSM or SMB |
 | Job, malware or the agent deletes or overwrites backups | **Immutable Btrfs snapshots** on the share: no one can delete them before they expire, admin included. The job user can write only to this one share |
-| A backup file leaks (it holds Wi-Fi passphrases, VPN keys, admin hashes, under a well-known static encryption key) | Encrypt each file to a **public key** (`openssl cms` with an X.509 cert) before writing. The NAS never holds the private key; it lives offline in the password manager |
-| A corrupt or truncated backup goes unnoticed | Before encrypting, the job decrypts the `.unf` with the static key and checks it's a valid archive containing the database. Bad files are rejected and the job exits non-zero |
-| The job silently stops | DSM emails on abnormal exit; the gate refuses to open when the manifest is stale; `change-window.sh status` reports the age |
+| A backup file leaks (it holds Wi-Fi passphrases, VPN keys, admin hashes, under a well-known static encryption key) | Encrypt each file to a **public key** (`openssl cms` with an X.509 cert; EC P-384 since 2026-11-29, RSA-4096 before) before writing. The NAS never holds the private key; it lives offline in the password manager |
+| A corrupt or truncated backup goes unnoticed | Before encrypting, the job decrypts the `.unf` with the static key and checks it's a valid zip with a known database layout (Network 10's dump, or Network 11's config dump, which it decompresses and parses). Bad files are rejected, the archive's file list is printed, and the job exits non-zero |
+| The job silently stops | DSM emails on abnormal exit (**not working:** the NAS has no email sender, backlog D5); the gate refuses to open when the manifest is stale; `change-window.sh status` reports the age |
 | The agent gains standing access to backups | The laptop mounts the share **read-only** with a separate read-only user. It can read `manifest.json` and hash files, nothing more |
 | Backups exist but don't restore | Quarterly test restore into a throwaway controller container. The date of the last good restore goes in `manifest.json` |
 
@@ -77,9 +77,15 @@ admin laptop: change-window.sh open checks the manifest's age and hash
 
 Network 10.6 offers only weekly auto-backups. The job now asks the gateway for a fresh network backup each run (`GW_MODE=ondemand`, the default) instead of pulling the newest auto-backup (`GW_MODE=auto`). This is the job's only write to the gateway, and it creates one backup file that each run overwrites. A test decrypt with the offline key matched the original file's hash.
 
+## Update 2026-11-29: Network 11 format and EC re-key
+
+- **Outage 2026-11-12 to 2026-11-29.** The gateway's Network app auto-updated from 10.6 to 11.0. Network 11 backups no longer hold a single `db.gz`; the configuration is in `db-config.jsonl.gz` next to SQL schema files and a `backup.json`. The job's archive check rejected every backup, exiting 1 each night for 18 nights. Nobody was told: the NAS has no email sender (D5), and nothing else reads the manifest's age except the change-window gate. The check now accepts both layouts and prints the archive's contents on failure.
+- **Re-key.** The encryption cert moved from RSA-4096 to EC P-384 (ECDH key agreement, AES-256). Verified on the first stored backup: the recipient is the EC cert, and the password manager's copy of the key decrypts it to the manifest's `plain_sha256`. Older files stay encrypted to the RSA key, which stays in the password manager until they age out.
+
 ## Couldn't verify yet
 
 - Which gateway role can download auto-backups, and the exact download endpoint on this firmware. Tested 2026-10-28: listing backups returns 403 for **View Only** and **Site Admin**. **Full Management works** (tested 2026-10-28: list and download both succeed, without super admin).
   - **Accepted by the owner 2026-10-28:** with Full Management, the backup account can rewrite the whole network, and its password sits on the NAS. Choices: accept that, keep it local-only, and protect the job folder; download backups by hand before tier-2 changes; or look for a narrower route
 - Whether this DSM build allows immutable snapshots on this volume
-- Whether DSM's `openssl` supports `cms -encrypt` (it should; this needs checking on the box)
+- ~~Whether DSM's `openssl` supports `cms -encrypt`~~ It does, with RSA and EC certs (2026-11-29)
+- That a Network 11 backup restores. The archive check proves the config dump is complete and parses, not that a controller accepts it (D2)

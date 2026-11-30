@@ -49,6 +49,23 @@ Template:
 - Exact payloads and object IDs: `private/changes.md`, same date and title
 - Approved by / when: not yet
 
+## 2026-11-29: Gateway backups re-keyed from RSA to EC; job fixed for Network 11
+- Status: **applied 2026-11-29.** Tier 3 (backups): the owner made every change on the NAS; the agent edited the job script on the laptop and verified through the read connections
+- Target: the NAS backup job (encryption cert, job config, job script)
+- Why: a rumour that RSA is broken, treated as true for planning. The backup files are encrypted only to an RSA-4096 cert, and they hold the gateway's Wi-Fi passphrases, VPN keys and admin hashes. Investigating the first run after the re-key showed the job had failed every night since 2026-11-12
+- Found:
+  - Key inventory from the admin laptop: its SSH keys are ed25519; no GPG or git signing keys. The backup cert was RSA-4096. The gateway and NAS web certs are self-signed RSA-2048 (the gateway already negotiates a post-quantum hybrid key exchange, so recorded traffic is safe; the certs can be impersonated). The gateway, VM host and app VM all offer an RSA SSH host key; the laptop has the app VM's RSA host key in `known_hosts`
+  - The job exited 1 every night from 2026-11-12: the Network app auto-updated from 10.6 to 11.0, and Network 11 backups have no `db.gz` (the config is now `db-config.jsonl.gz` beside SQL schema files). No one was alerted: the task emails on failure, but the NAS has no email sender
+- Diff:
+  1. New EC P-384 key and self-signed cert on the laptop; key and passphrase saved in the password manager, the saved copy tested, local copies deleted
+  2. New cert uploaded next to the old one; the job config's `CERT=` points to it
+  3. Job script's archive check: parse the zip properly; accept Network 10 (`db.gz`) or Network 11 (`backup.json` + `db-config.jsonl.gz`, fully decompressed, first record parsed, minimum size); print the archive's file list on failure. Tested on the laptop against good, truncated, near-empty and unknown archives
+  4. Task Scheduler now saves task output, so View Result shows the error
+- Verified: a manual run exited 0 and stored a backup (controller 11.0.104); its hash matches the manifest; its CMS recipient is the EC cert (ECDH, AES-256); the password manager's copy of the key decrypts it to the manifest's `plain_sha256`
+- Rollback: point `CERT=` back to the RSA cert (still on the NAS, key still in the password manager); the old script is in the job share's snapshots
+- Left open: the NAS email sender (backlog D5, deferred by the owner); retire the RSA key once its files age out (about 30 days); whether to rotate the secrets inside the RSA-encrypted backups; the gateway, NAS and app VM RSA certs and host keys; a Network 11 test restore (D2)
+- Approved by / when: owner, in chat, 2026-11-29 (did each NAS step)
+
 ## 2026-11-05: Backlog B2 and B8 (smart devices to IoT VLANs by MAC; mDNS for HomeKit)
 - Status: **proposed** (design only; nothing written). Tier 2
 - Target: the gateway: two new networks (IoT-Cloud, IoT-Local) in a new IoT zone, seven zone policies, the site's mDNS proxy (Custom), IPS on both networks; then a per-client Virtual Network Override for each smart device
