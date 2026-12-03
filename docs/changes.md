@@ -14,39 +14,47 @@ Template:
 - Approved by / when:
 ```
 
-## 2026-11-05: Backlog B2, segmentation step 1 (create the IoT networks, zone and policies; no clients moved)
-- Status: **proposed**, waiting for chat approval. Tier 2
+## 2026-11-05, refreshed 2026-12-03: Backlog B2, segmentation step 1 (create the IoT networks, zone and policies; no clients moved)
+- Status: **proposed**, waiting for chat approval. Tier 2. First proposed 2026-11-05 against Network 10.6; refreshed 2026-12-03 because the gateway has auto-updated twice since (now 11.1.61) and the tools changed
 - Target: the gateway. Two new networks, one new zone, user-defined zone policies, the site mDNS proxy, the IPS network list. No client changes
-- Why: step 1 of [segmentation.md](segmentation.md). Every later move is a tier-1 single-client move into these networks, so they have to exist and be verified empty first
-- Current state (read connection, 2026-11-05): networks are the main LAN (untagged), the container VLAN (2) and the server VLAN (3); zones are the six built-in ones plus Containers; seven user-defined policies, none touching an IoT zone; no custom switch port profiles; VLAN IDs 4 and 5 and subnets 10.0.4.0/24 and 10.0.5.0/24 unused
-- Who applies what: the write tools can create networks and policies but not the zone (zone creation needs an API key, which the write connection doesn't have), the mDNS proxy (no tool) or the IPS network list (read-only in the tool, as in A3). So:
-  - **Owner, in the UI:** create the IoT zone; set the mDNS proxy; add the two networks to IPS
-  - **Agent, write connection (one approved call each):** the two networks, then the policies
+- Why: step 1 of [segmentation.md](segmentation.md). Every later move is a tier-1 single-client move into these networks, so they have to exist and be verified empty first. The owner's test for the whole of B2 and B8 (2026-12-03): everything in home automation and HomeKit stays reachable when the device has no internet
+- Current state (read connection, 2026-12-03):
+  - Controller 11.1.61
+  - Networks: the main LAN (untagged, a /23), the container VLAN (2), the server VLAN (3), two WANs. VLAN IDs 4 and 5 and subnets 10.0.4.0/24 and 10.0.5.0/24 unused
+  - Zones: the six built-in ones plus Containers. Seven user-defined policies, none touching an IoT zone (unchanged since 2026-11-05)
+  - mDNS proxy: mode `all`, enabled for all networks, no custom services. So today it reflects every service between the main LAN, the container VLAN and the server VLAN
+  - IPS: on, mode IPS, manual categories, protecting the three internal networks (A3)
+  - Gateway memory: not returned by the system read
+- Who applies what (tools as of 2026-12-03):
+  - **Agent, write connection (one approved call each):** the two networks, then the policies. The policy tool takes a schedule, so rule 5's window can be set in the call
+  - **Owner, in the UI:** create the IoT zone and set policy order (both need the API key, which the write connection doesn't have); the mDNS proxy (the tool can now set mode and services, but its network scope is read-only, so the owner sets all of it in one place); add the two networks to IPS (network scope read-only in the tool, as in A3)
 - Checks first (each one blocks the write):
-  1. `scripts/change-window.sh open "B2 step 1: IoT networks"` passes, so there's an off-box restore point younger than 3 days
-  2. **Owner** writes down the current mDNS proxy mode and its networks and services (the read connection can't see it), so rollback restores it exactly
-  3. Gateway memory under 80% just before IPS gains two networks (read connection; it was 74.6% before A3)
-  4. Read connection, just before: VLAN 4 and 5 and both subnets still unused
+  1. `scripts/change-window.sh open "B2 step 1: IoT networks"` passes, so there's an off-box restore point younger than 3 days. Run it from the main checkout: a worktree has no `private/` and the script falls back to defaults
+  2. **Owner** downloads a plain (not CMS-encrypted) backup from the UniFi UI to the admin laptop, as a second restore point (owner, 2026-12-03). Kept outside the repo and any synced folder, since it holds the Wi-Fi passphrases and VPN keys in the clear; deleted once step 1 has settled. Time recorded here
+  3. **Owner** confirms Virtual Network Override is still offered on 11.1 (a client's settings). B8 depends on it and there is still no tool for it, so without it there is no reason to create these networks
+  4. Read connection, just before: mDNS still mode `all` on all networks (the rollback target); VLAN 4 and 5 and both subnets still unused; controller still 11.1.61 (if not, re-read the tool previews before each call)
+  5. Gateway memory under 80% just before IPS gains two networks (read connection if a device read shows it, otherwise the owner from the UI; it was 74.6% before A3)
+  6. Baseline of what's reachable, just before: every HomeKit accessory's reachable state (home-automation plugin, read only) and every home-automation entity's state (read only). Verify 6 compares against it
 - Diff, in order:
   1. **Owner:** create zone **IoT** (Settings, Security, zones), no networks
   2. **Agent:** create network **IoT-Cloud**: VLAN 4, 10.0.4.1/24, DHCP .100–.254, DNS from the gateway, IPv6 none, UPnP off, isolation off, zone IoT
   3. **Agent:** create network **IoT-Local**: VLAN 5, 10.0.5.1/24, same settings, zone IoT
   4. **Agent:** policy "IoT: Internal to IoT", ALLOW, Internal any → IoT any, all protocols (segmentation.md rule 1; narrowed in step 5)
   5. **Agent:** policy "IoT: gateway services", ALLOW, IoT any → Gateway, UDP 53, 67, 123, 5353 and TCP 53 (rule 3)
-  6. **Agent:** policy "IoT: block gateway", BLOCK, IoT any → Gateway any (rule 3). Must sit **below** policy 5; the order is read back before step 1 is closed, because reordering needs the API key too
-  7. **Agent:** policy "IoT-Local: no internet", BLOCK, IoT-Local network → External any, IPv4 and IPv6, scheduled to be active every day except 03:00–04:00 (rule 5, decision 1). The tool's preview shows whether one schedule can wrap midnight; if not, it is two policies, 00:00–03:00 and 04:00–24:00
-  8. **Owner:** mDNS proxy to Custom; networks main LAN, IoT-Cloud, IoT-Local; service HomeKit only
+  6. **Agent:** policy "IoT: block gateway", BLOCK, IoT any → Gateway any (rule 3). Must sit **below** policy 5; the agent reads the order back and the owner fixes it in the UI if needed
+  7. **Agent:** policy "IoT-Local: no internet", BLOCK, IoT-Local network → External any, IPv4 and IPv6, scheduled to be active every day except 03:00–04:00 (rule 5, decision 1). The tool's preview shows whether one schedule can wrap midnight; if not, it is two policies, 00:00–03:00 and 04:00–24:00. The window is for firmware updates only; reachability doesn't depend on it. It's reviewed after 60 days (segmentation.md, decision 1)
+  8. **Owner:** mDNS proxy to Custom; networks main LAN, IoT-Cloud, IoT-Local; service HomeKit only. This is the one part of step 1 that touches existing devices: it ends reflection between the main LAN and the container and server VLANs
   9. **Owner:** IPS protected networks add IoT-Cloud and IoT-Local; nothing else changes
   - Not created, because the zone defaults should already do it: IoT → Internal block, IoT → External allow (IoT-Cloud), IoT → Containers block, IoT-Cloud ↔ IoT-Local block (rules 2, 4, 6, 7). Verify 3 confirms each one in the predefined policies; any that isn't already true becomes its own block policy before the window closes
 - Verify (read connection):
   1. Both networks exist with the settings above and the IoT zone holds exactly those two
   2. The four or five new policies exist, enabled, with "IoT: gateway services" ordered above "IoT: block gateway"
   3. The predefined policies for the IoT zone show IoT → Internal, IoT → Containers and intra-zone as block, IoT → External as allow
-  4. IPS lists five networks; mode and categories unchanged; memory read after 1 hour and 24 hours, rolling back the IPS change if it stays above 90% (as A3)
-  5. No client changed network (the client list's network for every client is what it was at check 4)
-  6. HomeKit: every accessory reachable that was reachable before (home-automation plugin, read only). The mDNS change is the one part of step 1 that touches existing devices
-- Rollback: delete the policies, then the two networks (both empty), then the zone; mDNS back to what check 2 recorded; IPS back to three networks. The policies and networks are deletable from the UI if the write account's delete is off
-- Exact payloads and object IDs: `private/changes.md`, same date and title
+  4. mDNS reads back as Custom, HomeKit only, on the three networks
+  5. IPS lists five networks; mode and categories unchanged; memory read after 1 hour and 24 hours, rolling back the IPS change if it stays above 90% (as A3)
+  6. No client changed network, and everything reachable at check 6 is still reachable in HomeKit and home automation. If something isn't, mDNS goes back to `all` on its own first, since it's the only part that touches existing devices
+- Rollback: delete the policies, then the two networks (both empty), then the zone; mDNS back to mode `all` on all networks (check 4); IPS back to three networks. The policies and networks are deletable from the UI if the write account's delete is off. Beyond that, the UniFi backup (check 1) or the local copy (check 2)
+- Exact payloads and object IDs: `private/changes.md`, same date and title. They need the same refresh against today's reads before the window opens
 - Approved by / when: not yet
 
 ## 2026-11-29: Retire the RSA backup cert and key
