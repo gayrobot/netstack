@@ -15,7 +15,16 @@ Template:
 ```
 
 ## 2026-11-05, refreshed 2026-12-03: Backlog B2, segmentation step 1 (create the IoT networks, zone and policies; no clients moved)
-- Status: **proposed**, waiting for chat approval. Tier 2. First proposed 2026-11-05 against Network 10.6; refreshed 2026-12-03 because the gateway has auto-updated twice since (now 11.1.61) and the tools changed
+- Status: **applied 2026-12-03** (window 18:48–19:26 UTC, `change-windows.log`). Tier 2. Approved by the owner in chat 2026-12-03
+- Applied (2026-12-03):
+  - Checks: restore point from the NAS job 11 h old (check 1); the owner downloaded a plain backup to the laptop (check 2; time not recorded); Virtual Network Override found on 11.1, client panel → Settings tab → IP Settings, on a wireless and a wired client (check 3); mDNS, VLANs and controller unchanged (check 4); gateway memory 65.9% (check 5); baseline taken (check 6): HomeKit live reads of a plug, a thermostat and a lamp succeeded, the lighting bridge read 4 of 5; six home-automation lights were already unavailable before the change
+  - Owner: created the IoT zone
+  - Agent, write connection (owner approved each call): IoT-Cloud and IoT-Local exactly as in the diff; policies "IoT: Internal to IoT", "IoT: gateway services", "IoT: block gateway" and "IoT-Local: no internet". The order came out right without a reorder (allow index 10000 above block 10001)
+  - Agent, **through the owner's admin session in the browser, at the owner's request** (the tools can't set mDNS scope or the IPS network list): mDNS proxy to Custom, HomeKit only, on the main LAN, IoT-Cloud and IoT-Local; IPS protected networks plus IoT-Cloud and IoT-Local. The controller's audit log shows the owner's account for these two, not the write account
+  - Deviations from the diff: (a) the controller refuses a gateway-bound policy with "create allow respond" on, so the two gateway policies have it off; (b) "IoT: gateway services" is one TCP+UDP rule on 53, 67, 123, 5353, so it also opens TCP 67, 123 and 5353, where the gateway has no listener; (c) rule 5's schedule went in as one policy, 04:00 → 03:00 daily. The controller accepted it; whether it enforces the wrap as intended isn't verified until a device is on IoT-Local
+- Verified (read connection, 2026-12-03, 19:26 UTC): 1. both networks as specified, in the IoT zone. 2. the four policies enabled, in order. 3. the zone defaults block IoT → Internal (with return traffic allowed for Internal → IoT), IoT → Containers and IoT ↔ IoT, and allow IoT → External, so no extra block policies were needed. 4. mDNS Custom, HomeKit, three networks. 5. IPS on five networks, mode and categories unchanged; memory 71.5% (1 h and 24 h reads to follow). 6. No client in either new subnet; HomeKit live reads still succeed; home automation shows the same six unavailable lights and no new ones
+- Left open: memory reads at 1 h and 24 h; the plain backup on the laptop to be deleted once this has settled (owner); exact payloads and object IDs into `private/changes.md` (needs a session in the main checkout); B8 step 2, the pilot
+- First proposed as below; kept as the record. First proposed 2026-11-05 against Network 10.6; refreshed 2026-12-03 because the gateway has auto-updated twice since (now 11.1.61) and the tools changed
 - Target: the gateway. Two new networks, one new zone, user-defined zone policies, the site mDNS proxy, the IPS network list. No client changes
 - Why: step 1 of [segmentation.md](segmentation.md). Every later move is a tier-1 single-client move into these networks, so they have to exist and be verified empty first. The owner's test for the whole of B2 and B8 (2026-12-03): everything in home automation and HomeKit stays reachable when the device has no internet
 - Current state (read connection, 2026-12-03):
@@ -55,7 +64,7 @@ Template:
   6. No client changed network, and everything reachable at check 6 is still reachable in HomeKit and home automation. If something isn't, mDNS goes back to `all` on its own first, since it's the only part that touches existing devices
 - Rollback: delete the policies, then the two networks (both empty), then the zone; mDNS back to mode `all` on all networks (check 4); IPS back to three networks. The policies and networks are deletable from the UI if the write account's delete is off. Beyond that, the UniFi backup (check 1) or the local copy (check 2)
 - Exact payloads and object IDs: `private/changes.md`, same date and title. They need the same refresh against today's reads before the window opens
-- Approved by / when: not yet
+- Approved by / when: owner, in chat, 2026-12-03
 
 ## 2026-11-29: Retire the RSA backup cert and key
 - Status: **key deleted 2026-11-29 (owner); cert removal proposed.** Tier 3 (backups): the owner does each step; the agent checks through the read connections
