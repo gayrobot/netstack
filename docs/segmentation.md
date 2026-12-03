@@ -1,6 +1,6 @@
 # Segmentation: smart devices off the main LAN, by MAC, on the same Wi-Fi
 
-**Status:** proposed 2026-11-05, not applied; step 1 refreshed 2026-12-03 against Network 11.1 (`changes.md`). **Backlog:** replaces the plan in B2, B5, B7 and B8. **Tier:** 2 for creating the networks, zone, policies and mDNS scope (step 1); 1 for moving one client into an existing IoT network or back (owner, 2026-11-05).
+**Status:** step 1 applied 2026-12-03 (`changes.md`); no client moved yet. Next is the pilot (step 2). **Backlog:** replaces the plan in B2, B5, B7 and B8. **Tier:** 2 for creating the networks, zone, policies and mDNS scope (step 1); 1 for moving one client into an existing IoT network or back (owner, 2026-11-05).
 
 ## What the owner asked for
 
@@ -122,7 +122,8 @@ A new device joins the house Wi-Fi and lands on the main LAN, like today. That i
 
 - That VNO behaves the same for a wired client (the lighting bridge) as for a wireless one. Ubiquiti's article says it's done at the gateway with no switch configuration; the pilot doesn't cover a wired device, so the bridge goes last and alone.
 - ~~The site's current mDNS mode.~~ Read 2026-12-03: mode `all` on all networks, so step 1's mDNS change also ends reflection between the main LAN and the container and server VLANs. What, if anything, relies on that isn't known.
-- Whether Virtual Network Override is still offered on Network 11.1 (no tool reads it; `changes.md` check 3).
+- ~~Whether Virtual Network Override is still offered on Network 11.1.~~ Found 2026-12-03 in the UI (client panel → Settings tab → IP Settings), on a wireless and a wired client. Still no tool reads it.
+- Whether rule 5's 04:00 → 03:00 schedule wraps midnight as intended. The controller accepted it; the first IoT-Local device shows whether it does.
 - Which home-automation integrations reach their devices through the cloud.
 - Which accessories are Matter, and which home-automation integrations use device-initiated callbacks.
 - Which devices need the internet for anything beyond their vendor app. There's no per-device traffic record to answer it from yet; blocked flows after step 2 are the first evidence.
