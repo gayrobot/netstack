@@ -1,6 +1,6 @@
 # Segmentation: smart devices off the main LAN, by MAC, on the same Wi-Fi
 
-**Status:** proposed 2026-11-05, not applied. **Backlog:** replaces the plan in B2, B5, B7 and B8. **Tier:** 2 for creating the networks, zone, policies and mDNS scope (step 1); 1 for moving one client into an existing IoT network or back (owner, 2026-11-05).
+**Status:** proposed 2026-11-05, not applied; step 1 refreshed 2026-12-03 against Network 11.1 (`changes.md`). **Backlog:** replaces the plan in B2, B5, B7 and B8. **Tier:** 2 for creating the networks, zone, policies and mDNS scope (step 1); 1 for moving one client into an existing IoT network or back (owner, 2026-11-05).
 
 ## What the owner asked for
 
@@ -8,6 +8,7 @@
 2. Two kinds of smart device. A few need the internet to work (the dishwasher, the robot vacuums). Most are controlled through HomeKit and don't.
 3. The cameras stay as they are. They're UniFi devices on UniFi's own path.
 4. **mDNS and HomeKit must work across the VLANs.** This is a hard requirement, not a nice-to-have.
+5. **The test that matters most** (owner, 2026-12-03): everything in home automation and HomeKit stays reachable when the device has no internet. A tighter firewall that loses a device from either one is a failure.
 
 ## The mechanism: Virtual Network Override
 
@@ -23,7 +24,7 @@ Why not the other two ways UniFi offers:
 
 What a move looks like: set the override on the client in the controller, then reconnect the client so it takes a lease in the new subnet. Undoing it is the same two steps. HomeKit finds accessories by mDNS, not by IP, so a new address doesn't break pairing.
 
-One gap: the UniFi MCP has no tool for the override (read 2026-11-05: none of the client, network or switch tools set it). So the override is set by the owner in the UI, from a checklist the agent generates, and the agent verifies each move through the read connections. If moves turn out to be frequent, a tool goes through `docs/vetting/build-or-adopt.md` first.
+One gap: the UniFi MCP has no tool for the override (read 2026-11-05, and again 2026-12-03 on Network 11.1: none of the client, network or switch tools set it). So the override is set by the owner in the UI, from a checklist the agent generates, and the agent verifies each move through the read connections. If moves turn out to be frequent, a tool goes through `docs/vetting/build-or-adopt.md` first.
 
 ## The networks
 
@@ -36,6 +37,10 @@ One gap: the UniFi MCP has no tool for the override (read 2026-11-05: none of th
 | Container VLAN, server VLAN | unchanged | unchanged | | |
 
 Classes come from the 2026-11-05 read. The per-device list is in `private/segmentation-devices.md`.
+
+**What decides the class** (2026-12-03): how home automation and HomeKit reach the device, not what kind of device it is. HomeKit through the hubs is local. Home automation isn't always: some of its integrations talk to the device on the LAN, others to the vendor's cloud, even for a device that supports local control. So before a device goes to IoT-Local, the agent checks which way home automation reaches it. One that reaches it through the cloud goes to IoT-Cloud. A device that fails the move test (rollout, below) goes to IoT-Cloud too, not back to the main LAN.
+
+**Devices waiting for local control.** The dishwasher and a household member's photo frame only work through their vendors' clouds today, so they're IoT-Cloud. If either gains local control it will most likely be through Matter, which these networks don't carry (below), so its next move would be back to the main LAN, not to IoT-Local. That's still a single-client move. If several devices go that way, routed IPv6 on the IoT networks becomes worth deciding. Before the photo frame moves: how photos reach it. A cloud album is unaffected; sending from a phone on the main LAN or from a NAS share needs its discovery service in the mDNS list or a narrow allow. Its user hears about the move first.
 
 ### Who stays on the main LAN, and why
 
@@ -79,7 +84,7 @@ Matter devices (and HomeKit over IPv6) talk over IPv6 link-local and the hubs' p
 
 IoT-Local has no internet, so its devices **can't update their own firmware**. That conflicts with the owner's call that everything updates itself (2026-11-02). Three ways out:
 
-1. **A daily update window (recommended).** Rule 5 gets a schedule: IoT-Local reaches the internet from 03:00 to 04:00, the same window the gateway, switches and NAS update in. No human clicks anything. Whether each device checks for updates inside that hour can't be known in advance; the agent watches firmware versions afterwards and flags a device whose firmware hasn't moved in 90 days.
+1. **A daily update window (recommended).** Rule 5 gets a schedule: IoT-Local reaches the internet from 03:00 to 04:00, the same window the gateway, switches and NAS update in. No human clicks anything. Whether each device checks for updates inside that hour can't be known in advance; the agent watches firmware versions afterwards and flags a device whose firmware hasn't moved in 90 days. **Treated as an experiment (2026-12-03):** reachability doesn't depend on the window, only updates do. Sixty days after the first move to IoT-Local, the agent reads firmware versions; if nothing changed inside the window, the owner chooses between dropping it (option 2) and moving the devices whose updates matter to IoT-Cloud.
 2. **No internet, no updates.** Simplest and tightest. The plugs and lamps on IoT-Local rarely get updates anyway, and a device that can't reach its vendor can't be told to do anything by it either.
 3. **Everything that wants updates goes to IoT-Cloud.** Then IoT-Local is nearly empty and the split is mostly theatre.
 
@@ -93,14 +98,14 @@ Step 1 is tier 2: its own `changes.md` entry, chat approval and change window. S
 |---|---|---|---|
 | 0 | This design; the owner answers the decisions below | agent, owner | merged |
 | 1 | Create IoT-Cloud and IoT-Local, the IoT zone, policies 1–7, mDNS Custom, IPS on both. **No clients moved** | agent (write connection, tier 2) | read connection shows both networks, the zone and every policy; nothing changed for any client |
-| 2 | Pilot: one arcade-cabinet plug to IoT-Local, one robot vacuum to IoT-Cloud | owner sets the override; agent reconnects the client and verifies | the plug shows up in IoT-Local in UniFi **and** HomeKit reports it reachable (read through the home-automation plugin), and the owner toggles it from a phone on the main LAN and from cellular; the vacuum's app works from cellular; no new blocked flows from either after 48 hours except the expected internet blocks from the plug |
+| 2 | Pilot: one arcade-cabinet plug to IoT-Local, one robot vacuum to IoT-Cloud | owner sets the override; agent reconnects the client and verifies | the plug shows up in IoT-Local in UniFi **and** it's reachable in HomeKit (read through the home-automation plugin) and in home automation, outside the 03:00–04:00 window, and the owner toggles it from a phone on the main LAN and from cellular; the vacuum's app works from cellular; no new blocked flows from either after 48 hours except the expected internet blocks from the plug |
 | 3 | The rest of IoT-Cloud, one sitting | owner + agent | each client in IoT-Cloud; each app works from cellular |
 | 4 | The rest of IoT-Local, plugs and lamps first, the lighting bridge last (it carries ~50 accessories) | owner + agent | every moved accessory reachable in HomeKit; home-automation integrations updated for any that were pinned to an IP |
 | 5 | Narrow rule 1 from "allow all" to the hubs, the phones' network and the home-automation host, once a week of flows shows what's used | agent | |
 
 **Rollback** for any device: clear its override and reconnect it. It's back on the main LAN with its old behaviour. Rollback for step 1: disable the two networks (no clients are on them yet).
 
-**What the agent checks after every move**, through the read connections only: the client's network in UniFi; the accessory's `reachable` state in HomeKit; blocked flows from that client in the gateway's flow log. A move isn't done until all three are right.
+**What the agent checks after every move**, through the read connections only: the client's network in UniFi; the accessory's `reachable` state in HomeKit **and** its state in home automation, checked outside the update window so the device really has no internet (IoT-Local); blocked flows from that client in the gateway's flow log. A move isn't done until all of them are right.
 
 ## How this keeps working after rollout
 
@@ -116,7 +121,9 @@ A new device joins the house Wi-Fi and lands on the main LAN, like today. That i
 ## Couldn't verify
 
 - That VNO behaves the same for a wired client (the lighting bridge) as for a wireless one. Ubiquiti's article says it's done at the gateway with no switch configuration; the pilot doesn't cover a wired device, so the bridge goes last and alone.
-- The site's current mDNS mode. The read connection can't see it (the MCP doesn't expose the site-level setting).
+- ~~The site's current mDNS mode.~~ Read 2026-12-03: mode `all` on all networks, so step 1's mDNS change also ends reflection between the main LAN and the container and server VLANs. What, if anything, relies on that isn't known.
+- Whether Virtual Network Override is still offered on Network 11.1 (no tool reads it; `changes.md` check 3).
+- Which home-automation integrations reach their devices through the cloud.
 - Which accessories are Matter, and which home-automation integrations use device-initiated callbacks.
 - Which devices need the internet for anything beyond their vendor app. There's no per-device traffic record to answer it from yet; blocked flows after step 2 are the first evidence.
 - Whether IoT-Local devices check for firmware updates inside a one-hour window.
