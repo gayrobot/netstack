@@ -14,6 +14,33 @@ Template:
 - Approved by / when:
 ```
 
+## 2026-12-13: Claude API callers, their credentials, and where each should move
+- Status: **proposed**. Tier 3 (authentication), so the owner makes every change; the agent only proposes. No key has been changed or removed
+- Target: every process in the house that calls the Claude API, and the credential each one uses
+- Why: the owner asked for an inventory of Claude API callers and a plan to move them off long-lived keys. Workloads on Kubernetes or SPIFFE should move to Workload Identity Federation; everything else should move to a service-account key with an expiration. It also feeds the identity inventory (spec O7)
+- Inventory (read-only, 2026-12-12):
+
+  | Caller | Runtime | Credential today | Verified |
+  |---|---|---|---|
+  | Claude Code in the desktop app on the admin laptop | plain process (macOS) | the app's claude.ai sign-in; requests go to the first-party API host, no proxy. No `ANTHROPIC_API_KEY` in the environment, none set in shell profiles or Claude settings, no `apiKeyHelper`; the standalone CLI is signed out | yes |
+  | Daily scope check (scheduled task in the desktop app, 04:08 daily) | plain process (admin laptop) | same sign-in as above. The other scheduled tasks were one-time and are disabled | yes |
+  | Claude Code on the VM host | plain process (macOS) | **unknown**: SSH from the admin laptop failed (host key mismatch on one address, login refused on the other) | no |
+  | Observer interpreter (spec O8) | planned container on the app VM (Docker Compose, so a plain process here) | none yet: not built | planned |
+
+  - Nothing in the house runs on Kubernetes or SPIFFE, so no caller is on the Workload Identity Federation track today
+  - Not callers: the app VM's containers (none of them is an AI service, per the 2026-10-26 inventory in `docs/hosts/app-vm.md`), the NAS (its container API doesn't exist), this repo (no Anthropic code; the only Actions secret is the denylist), the admin laptop's other launch agents
+- Diff (proposed, each one a separate owner decision):
+  1. **Admin laptop app and the daily scope check:** no change. They hold no API key, only a subscription sign-in. Moving them to a service-account key would mean moving from the subscription to API billing; that is the owner's call and isn't proposed here
+  2. **VM host install:** owner runs `claude auth status` on the VM host (prints the auth method, no secret). If it's a sign-in, treat it like item 1. If it's an API key, replace it with a service-account key with an expiration, kept in 1Password and read at launch, then delete the old key in the Console once the new one works
+  3. **Observer interpreter:** when O8 is built, give it its own service-account key with an expiration, in 1Password, listed in the identity inventory with a rotation age. If the observer ever runs where a workload identity token exists (Kubernetes or SPIFFE), use Workload Identity Federation instead
+- Rollback: item 1 changes nothing. Item 2 keeps the old key until the new one is confirmed working, so rollback means putting the old key back in the launcher. Item 3 has nothing to roll back
+- Couldn't verify:
+  - What the VM host's Claude Code install holds, and whether anything on the VM host calls Claude on a schedule
+  - The app VM's current containers and compose file (SSH login refused; the list above is from the 2026-10-26 inventory)
+  - Whether the home-automation OS has an Anthropic integration: its assistant interface shows no conversation agents, but that only covers what's exposed to the assistant
+  - Whether Claude service-account keys can be given an expiration, and how. Check this in the Claude Console before relying on items 2 and 3
+- Approved by / when: not yet
+
 ## 2026-11-05, refreshed 2026-12-03: Backlog B2, segmentation step 1 (create the IoT networks, zone and policies; no clients moved)
 - Status: **proposed**, waiting for chat approval. Tier 2. First proposed 2026-11-05 against Network 10.6; refreshed 2026-12-03 because the gateway has auto-updated twice since (now 11.1.61) and the tools changed
 - Target: the gateway. Two new networks, one new zone, user-defined zone policies, the site mDNS proxy, the IPS network list. No client changes
