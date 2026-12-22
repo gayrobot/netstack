@@ -67,6 +67,19 @@ The watching layer from [spec.md](spec.md). It doesn't depend on segmentation, s
 | O9 | Host pages regenerated from the store; the hand-written `docs/hosts/` retired | – | 0 | S | open (outcome 5) |
 | O10 | Traffic-anomaly detector (IPS events, egress, DNS) | T1 | 0 | M | **after Phase B**; no baseline until the network is segmented |
 
+## Phase W: write path (approve the plan, not the call)
+
+Adopted by the owner 2026-12-22; design and requirements in [jit-design.md](jit-design.md). Today's controls stay in force until W6. Order against Phases B and O isn't set; nothing in B waits for this.
+
+| ID | Item | Threat | Tier | Effort | Status |
+|---|---|---|---|---|---|
+| W1 | Vet the UniFi Terraform provider and Terraform itself: provenance, hash lock, and a read-only plan against the gateway that shows no changes after import. Test the two upstream issues listed in the design | T5 | 3 | M | open; first |
+| W2 | Pick the broker's host. None of today's machines clearly qualifies | T5, T6 | owner | S | open; owner's decision |
+| W3 | Broker and policy: hash, diff rendering, resource allowlist, restore-point check, expiry. Refuses tier 3 | T5 | 3 | L | open; needs W1 and W2 |
+| W4 | Approval on the phone: a passkey signature over the hash. Build a small page or adopt an app (build-or-adopt rubric) | T5, T6 | 3 | M | open; owner's decision on build or adopt |
+| W5 | Commit-confirmed undo, tested by cutting the read path on purpose with the owner at home | T5 | 3 | M | open; needs W3 |
+| W6 | Cutover: one real tier 2 change through the broker, then `CLAUDE.md` rule 5 and [change-control.md](change-control.md) change, and the gateway write connection is narrowed to actions that have no plan | T5 | 3 | S | open; needs W3 to W5 |
+
 ## Phase D: sustain
 
 | ID | Item | Threat | Tier | Effort | Status |
@@ -90,7 +103,7 @@ Owner's order, 2026-11-05: last in the backlog; start only when A–D are done.
 
 Reviewed monthly. Built only when an item above needs it.
 
-- Broker / MCP proxy on a separate host, policy engine, tier-1 auto-approval ([jit-design.md](jit-design.md)). Needs: the agent making changes on a schedule. Not yet. 2026-11-02: the observer ([spec.md](spec.md)) proposes rather than writes, and the one scheduled write (container images, O6) is scoped to the app VM, so this stays parked
+- ~~Broker on a separate host, policy engine, tier-1 auto-approval~~ Moved to phase W 2026-12-22 (owner's call)
 - Category-scoped change windows (proposed 2026-10-26). Needs: the flag-flipping window mode, which the write connections replaced
 - A `SessionStart` warning for passed review-by dates. Needs: a review date to pass
 - Server-side denylist CI with other contributors. Needs: other contributors

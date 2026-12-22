@@ -14,6 +14,15 @@ Template:
 - Approved by / when:
 ```
 
+## 2026-12-22: Adopt plan approval as the target for gateway writes
+- Status: **direction set by the owner** in chat, 2026-12-22 ("this is the new way that this will work"). Docs only. Tier 3: it changes the controls, so the owner accepts it by merging, and each build step gets its own entry
+- Target: how gateway writes are approved. No device, account, connection or script changes
+- Why: per-call clicks approve fragments. One approval bound to an exact plan shows the owner the whole change, and the agent's side never holds the write credential
+- Diff: `jit-design.md` becomes the adopted target, with requirements and limits; the broker leaves the parking lot for backlog phase W (W1 to W6); `spec.md`, `change-control.md`, `README.md` and `CLAUDE.md` point to it. Rule 5 is unchanged
+- Build-or-adopt, per piece: Terraform provider, step 3 (adopt), vetting not done (W1); broker and policy, step 4 (build) presumed, existing tools not checked; phone approval, open (W4)
+- Rollback: revert the PR
+- Approved by / when: direction, owner, in chat, 2026-12-22; the wording, by merging
+
 ## 2026-11-05, refreshed 2026-12-03: Backlog B2, segmentation step 1 (create the IoT networks, zone and policies; no clients moved)
 - Status: **proposed**, waiting for chat approval. Tier 2. First proposed 2026-11-05 against Network 10.6; refreshed 2026-12-03 because the gateway has auto-updated twice since (now 11.1.61) and the tools changed
 - Target: the gateway. Two new networks, one new zone, user-defined zone policies, the site mDNS proxy, the IPS network list. No client changes

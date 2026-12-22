@@ -1,6 +1,6 @@
 # Just-in-time access for the agent: design
 
-**Status:** design only. What exists today is step 1 of this (see "Where we are"). The rest gets built when the agent automation needs it, not before (see "When to build each piece").
+**Status:** adopted as the target by the owner, 2026-12-22, in the plan-approval form below. **Not built.** Until the cutover (backlog W6), [change-control.md](change-control.md) is in force unchanged: write connections off by default, one approval per call, the restore-point gate. Nothing here loosens a control before then.
 
 ## Goal
 
@@ -20,7 +20,81 @@ The agent does more and more of the network work on its own, and it can do that 
 | Client-side deny rules (proposed for the NAS MCP) | Only cover one client; the agent can go around them with a shell |
 | Agent accounts with admin roles (NAS) or unknown roles (gateway) | The real boundary is missing |
 
-## Target design
+## Target design: approve the plan, not the call
+
+The agent produces an exact plan. Policy decides the tier from what the plan changes. The owner's approval binds to the plan's hash. A separate broker applies that plan and nothing else, and undoes it if the change cuts off the read path.
+
+```
+intent + plan ──► hash ──► policy reads the diff ─┬─► tier 1: auto (earned per action) ─┐
+(changes.md entry,         types, deletes,        ├─► tier 2: owner, by phone,          ├─► broker applies
+ terraform plan)           management path,       │   signs the hash                    │   that hash only
+                           fresh restore point    └─► tier 3: refused                   ┘         │
+                                                                                                  ▼
+                                         observer verifies the change landed ◄── commit-confirmed: read path
+                                                                                 dead after N minutes → restore
+```
+
+An optional reviewer model, with no tools, can flag a plan whose diff doesn't match its stated intent. It advises; it never approves.
+
+For the gateway, plans come from the community Terraform provider for UniFi (`ubiquiti-community/unifi`), if it passes vetting (backlog W1).
+
+### What changes from today
+
+| Today | Target |
+|---|---|
+| One click per write call | One approval per plan |
+| `write-gate` | The broker |
+| `changes.md` entry with a prose diff | `changes.md` entry with the intent and the plan's hash |
+| Restore-point gate in `change-window.sh` | A policy rule |
+| Tier 1 needs a click | Tier 1 is automatic for an action once it has a track record. The list starts empty |
+
+### Requirements the build has to meet
+
+Found while writing this up. Each one has to be answered before cutover.
+
+1. **The broker computes the hash and renders the diff.** If the agent supplies the rendering, the owner can approve one thing and the broker can apply another.
+2. **The agent never reads state or plan files.** Both can hold Wi-Fi passphrases and VPN keys. The simplest way to meet this is for the agent to submit configuration and the broker to run the plan. That moves one step from the first sketch, where the agent ran it.
+3. **Submitted configuration can't run code.** Terraform can execute programs through provisioners, external data sources and extra providers. Policy allows a fixed list of resource types from one pinned provider and refuses everything else.
+4. **An approval expires,** and is void if the gateway changed after the plan was made.
+5. **The undo has to work without the path the change broke.** The broker needs a route to the gateway that the plan can't touch, and the undo is tested by breaking something on purpose (W5). Whether it's a reverse plan or a backup restore is open.
+6. **No agent has a shell on the broker,** or control of the machine it runs on.
+7. **State is encrypted and never in this repo.**
+
+### Limits
+
+- **Gateway only, at first.** NAS writes, restarting a device and anything else without a plan stay on the write connections with one approval per call. (Assumption: the owner hasn't answered this one yet; it's the safe default.)
+- **The broker holds a full admin credential.** UniFi has no scoped or expiring accounts, so the broker is tier 3 and its host matters more than its code.
+- **A tapped push notification isn't strong authentication.** The approval has to be a passkey or Face ID signature over the hash.
+
+### Provider coverage (documentation read 2026-12-22, version 0.70.2; nothing installed or run)
+
+Checked against the last real tier 2 change, backlog B2 step 1:
+
+| Needed | Covered |
+|---|---|
+| Networks, zones, zone policies with schedules | yes |
+| Policy order | read-only; new policies are appended, so order follows creation |
+| mDNS scope, IPS network list | yes, and today's MCP can't set either |
+| Moving one client to another network (Virtual Network Override) | yes, and today's MCP can't; it's what B8 needs |
+| Network 11 | supported since 0.70.0 (2026-12-03); the release notes say a changed mDNS selection wasn't tested on a hardware gateway |
+
+Open upstream issues that touch the same settings: DHCP DNS lost when a network is created (814), IPS updates failing (724). W1 tests both.
+
+### Where the broker can run
+
+None of today's machines clearly meets requirement 6:
+
+| Machine | Problem |
+|---|---|
+| Admin laptop | the agent runs here |
+| VM host, and both VMs on it | Claude Code is installed on the host, which controls the VMs |
+| NAS | the agent's write connection is an administrator, containers included |
+
+The owner picks the host (W2): a small dedicated device, or one of these after the agent's access to it is removed.
+
+## Earlier design: per-call grants
+
+Kept for its components, tiers and reasoning. For the gateway, the plan's hash replaces the grant below; "proxy, not vending" still holds, because the credential never leaves the broker.
 
 ```
 agent ──► grant request {change: <changes.md title>, target, tools, args, ttl}
@@ -68,7 +142,7 @@ Build controls when the automation that needs them exists. Until then, cheap sto
 |---|---|---|
 | Read-only agent accounts | **now**; the risk exists today | – |
 | Client deny rules for ungated write tools | **now**; ten minutes | – |
-| Broker / proxy | the agent makes changes on a schedule or without you watching | `change-window.sh` + chat approval |
+| Broker | **pulled forward by the owner, 2026-12-22** (backlog phase W). The old trigger, the agent writing on a schedule, wasn't met | today's write connections + chat approval |
 | Policy engine and tier 1 auto-approval | there's a log of repeated, boring tier 2 changes worth automating | chat approval |
 | Server-side denylist CI | other people contribute | local hooks + push protection |
 
@@ -79,3 +153,10 @@ Build controls when the automation that needs them exists. Until then, cheap sto
 - `change-windows.log` becomes the broker's audit log.
 - MCP policy flags stay as defense in depth inside the servers.
 - Deny rules get removed once the proxy is the only route.
+
+## Couldn't verify
+
+- That the provider works against this gateway. Coverage comes from its documentation; nothing was run
+- Whether a View Only account is enough to plan, or planning needs the admin credential too
+- Whether UniFi offers any commit-confirm of its own. None is assumed
+- What access the agent has to the VMs from the VM host today
