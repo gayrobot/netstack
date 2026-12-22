@@ -82,7 +82,7 @@ Open upstream issues that touch the same settings: DHCP DNS lost when a network 
 
 ### Where the broker can run
 
-None of today's machines clearly meets requirement 6:
+**An existing machine, not a new device** (owner, 2026-12-22). None meets requirement 6 as it stands, so the agent's access comes off whichever is used:
 
 | Machine | Problem |
 |---|---|
@@ -90,7 +90,13 @@ None of today's machines clearly meets requirement 6:
 | VM host, and both VMs on it | Claude Code is installed on the host, which controls the VMs |
 | NAS | the agent's write connection is an administrator, containers included |
 
-The owner picks the host (W2): a small dedicated device, or one of these after the agent's access to it is removed.
+**Proposed: a new VM on the VM host, used for nothing else.** Not yet approved. It costs the least access to remove, and it keeps the gateway credential off the NAS, which holds the backups and is the most valuable target. Before the broker goes there:
+
+- Claude Code comes off the VM host, along with any credential it holds. The observer's collector for that host ([spec.md](spec.md)) still works: the agent writes the script in this repo and the owner installs it
+- No agent keeps a login to the host or the VM: SSH, Screen Sharing or file sharing. The owner checks this by hand
+- The app VM isn't reused, because the agent has an inventory account there
+
+What this gives up against a separate device: the broker shares hardware with the containers, and it's down whenever the VM host is. Its route to the gateway is the main LAN, so requirement 5 still needs an answer.
 
 ## Earlier design: per-call grants
 
@@ -160,4 +166,4 @@ Build controls when the automation that needs them exists. Until then, cheap sto
 - That the provider works against this gateway. Coverage comes from its documentation; nothing was run
 - Whether a View Only account is enough to plan, or planning needs the admin credential too
 - Whether UniFi offers any commit-confirm of its own. None is assumed
-- What access the agent has to the VMs from the VM host today
+- What access the agent has to the VMs from the VM host today, what credential the Claude Code install there holds, and whether the host has room for another VM
