@@ -165,7 +165,7 @@ D1 and D3 from the backlog are O2, O3 and O5. D2 (the quarterly test restore) an
 ## Not in this system
 
 - What the home-automation services do (plane 3).
-- A broker, policy engine or tier-1 auto-approval ([jit-design.md](jit-design.md)). The observer proposes; it doesn't need grants. The parking lot keeps the design for the day an agent needs to write on a schedule, and the patch lane is the evidence that day may never come.
+- The broker and its approval model ([jit-design.md](jit-design.md)). Adopted by the owner 2026-12-22 as the target for the write path (backlog phase W), and separate from the observer: the observer still only proposes, and it verifies what the broker applied.
 - A SIEM, log shipping or a dashboard product. The view is one page over SQLite.
 - Physical security inside the house (strategy's out-of-scope list).
 

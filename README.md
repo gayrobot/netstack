@@ -33,7 +33,7 @@ Three ideas sit behind the table:
 - **Approvals are per change.** One approval covers one change, and the agent logs every proposal in git, including the ones that get rejected.
 - **The agent can't loosen its own controls.** Accounts, backups and the rules themselves are Tier 3, so changing them is always the owner's action.
 
-Details: [`docs/change-control.md`](docs/change-control.md). Rules that need an exception go through [`docs/exceptions.md`](docs/exceptions.md). The longer-term design, where some Tier 1 approvals become automatic, is in [`docs/jit-design.md`](docs/jit-design.md).
+Details: [`docs/change-control.md`](docs/change-control.md). Rules that need an exception go through [`docs/exceptions.md`](docs/exceptions.md). The adopted next step, one approval per plan instead of per call (not built yet), is in [`docs/jit-design.md`](docs/jit-design.md).
 
 ## Quick start
 
@@ -129,7 +129,7 @@ private/                  gitignored: real names, raw dumps, denylist, configs
 
 - **Phase 1 (read-only inventory):** done for the gateway, VM host and app VM.
 - **Phase 2 (backups and drift detection):** nightly off-box gateway backups run on the NAS, and a test decrypt has succeeded. Drift detection isn't started.
-- **Phase 3 (approved writes):** live since 2026-10-28 through per-call-approved write connections; tier 2 changes also need a fresh restore point. The longer-term design (broker, self-expiring grants, risk tiers) is in [docs/jit-design.md](docs/jit-design.md).
+- **Phase 3 (approved writes):** live since 2026-10-28 through per-call-approved write connections; tier 2 changes also need a fresh restore point. The adopted next step (one approval per plan, applied by a separate broker; not built) is in [docs/jit-design.md](docs/jit-design.md).
 
 ## Known limits
 

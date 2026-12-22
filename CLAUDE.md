@@ -8,6 +8,7 @@ A home network (UniFi Dream Machine Pro, a Mac Pro VM host and the VMs on it) ru
 2. Scheduled config backups: **done** (nightly, off-box, encrypted). Drift detection: not started.
 3. Writes: **active since 2026-10-28**, through write connections where the owner approves every call (rule 5).
 4. The observer (`docs/spec.md`): **proposed 2026-11-02**, not built. An always-on container that watches inventory, advisories, drift, health and patch state, and proposes into the write path. Drift detection moves here.
+5. Plan approval (`docs/jit-design.md`): **adopted 2026-12-22**, not built. One approval per plan, applied by a separate broker. Rule 5 stays in force as written until the cutover (backlog W6).
 
 ## Rules
 

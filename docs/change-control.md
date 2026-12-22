@@ -2,7 +2,7 @@
 
 The agent manages the network, but it doesn't hold standing write access to the gateway. It reads all the time, and it writes only inside a short window opened for one approved change.
 
-This is step 1. Where it's headed (a broker that holds credentials, self-expiring grants, risk tiers) is in [jit-design.md](jit-design.md).
+This is step 1, and **it is what's in force.** The adopted target is one approval per plan, applied by a separate broker ([jit-design.md](jit-design.md), owner, 2026-12-22). It isn't built; this page changes at the cutover (backlog W6), not before.
 
 ## Current setup: write connections with per-call approval (since 2026-10-28)
 
