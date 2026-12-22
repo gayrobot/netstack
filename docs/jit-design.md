@@ -25,13 +25,13 @@ The agent does more and more of the network work on its own, and it can do that 
 The agent submits its intent and the configuration it wants. A separate broker turns that into an exact plan, renders it and hashes it. Policy decides the tier from what the plan changes. The owner's approval binds to the plan's hash. The broker applies that plan and nothing else, and undoes it if the change cuts off the read path.
 
 ```
-intent + ──► broker: ──► policy reads the diff ─┬─► tier 1: auto (earned per action) ─┐
-config       plan, hash  types, deletes,          ├─► tier 2: owner, by phone,          ├─► broker applies
-(agent)      and diff    management path,         │   signs the hash                    │   that hash only
-                           fresh restore point    └─► tier 3: refused                   ┘         │
-                                                                                                  ▼
-                                         observer verifies the change landed ◄── commit-confirmed: read path
-                                                                                 dead after N minutes → restore
+intent +    ──► broker:    ──► policy reads the diff ─┬─► tier 1: auto (earned per action) ─┐
+config          plan, hash     types, deletes,        ├─► tier 2: owner, by phone,          ├─► broker applies
+(agent)         and diff       management path,       │   signs the hash                    │   that hash only
+                               fresh restore point    └─► tier 3: refused                                      │
+                                                                                                               ▼
+                                                           observer verifies  ◄── commit-confirmed: read path dead
+                                                           the change landed      after N minutes → restore
 ```
 
 An optional reviewer model, with no tools, can flag a plan whose diff doesn't match its stated intent. It advises; it never approves.
