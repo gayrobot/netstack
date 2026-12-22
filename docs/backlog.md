@@ -104,6 +104,7 @@ Owner's order, 2026-11-05: last in the backlog; start only when A–D are done.
 Reviewed monthly. Built only when an item above needs it.
 
 - ~~Broker on a separate host, policy engine, tier-1 auto-approval~~ Moved to phase W 2026-12-22 (owner's call)
+- VMs on the VM host defined in Terraform instead of made by hand (owner, 2026-12-22: wanted, but later). Needs: W6 done, and a provider that can drive the host's VM software; not checked. The broker's own VM stays out of anything the broker applies
 - Category-scoped change windows (proposed 2026-10-26). Needs: the flag-flipping window mode, which the write connections replaced
 - A `SessionStart` warning for passed review-by dates. Needs: a review date to pass
 - Server-side denylist CI with other contributors. Needs: other contributors
