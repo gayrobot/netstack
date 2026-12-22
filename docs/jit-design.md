@@ -22,12 +22,12 @@ The agent does more and more of the network work on its own, and it can do that 
 
 ## Target design: approve the plan, not the call
 
-The agent produces an exact plan. Policy decides the tier from what the plan changes. The owner's approval binds to the plan's hash. A separate broker applies that plan and nothing else, and undoes it if the change cuts off the read path.
+The agent submits its intent and the configuration it wants. A separate broker turns that into an exact plan, renders it and hashes it. Policy decides the tier from what the plan changes. The owner's approval binds to the plan's hash. The broker applies that plan and nothing else, and undoes it if the change cuts off the read path.
 
 ```
-intent + plan ──► hash ──► policy reads the diff ─┬─► tier 1: auto (earned per action) ─┐
-(changes.md entry,         types, deletes,        ├─► tier 2: owner, by phone,          ├─► broker applies
- terraform plan)           management path,       │   signs the hash                    │   that hash only
+intent + ──► broker: ──► policy reads the diff ─┬─► tier 1: auto (earned per action) ─┐
+config       plan, hash  types, deletes,          ├─► tier 2: owner, by phone,          ├─► broker applies
+(agent)      and diff    management path,         │   signs the hash                    │   that hash only
                            fresh restore point    └─► tier 3: refused                   ┘         │
                                                                                                   ▼
                                          observer verifies the change landed ◄── commit-confirmed: read path
@@ -44,7 +44,7 @@ For the gateway, plans come from the community Terraform provider for UniFi (`ub
 |---|---|
 | One click per write call | One approval per plan |
 | `write-gate` | The broker |
-| `changes.md` entry with a prose diff | `changes.md` entry with the intent and the plan's hash |
+| `changes.md` entry with a prose diff | `changes.md` entry with the intent and the plan's hash, both the plan and the hash made by the broker |
 | Restore-point gate in `change-window.sh` | A policy rule |
 | Tier 1 needs a click | Tier 1 is automatic for an action once it has a track record. The list starts empty |
 
@@ -78,7 +78,7 @@ Checked against the last real tier 2 change, backlog B2 step 1:
 | Moving one client to another network (Virtual Network Override) | yes, and today's MCP can't; it's what B8 needs |
 | Network 11 | supported since 0.70.0 (2026-12-03); the release notes say a changed mDNS selection wasn't tested on a hardware gateway |
 
-Open upstream issues that touch the same settings: DHCP DNS lost when a network is created (814), IPS updates failing (724). W1 tests both.
+Open upstream issues that touch the same settings: DHCP DNS lost when a network is created (814), IPS updates failing (724). Both fail on writes, so they're tested on a throwaway controller (W1), never on the live gateway.
 
 ### Where the broker can run
 
@@ -143,7 +143,8 @@ Build controls when the automation that needs them exists. Until then, cheap sto
 | Read-only agent accounts | **now**; the risk exists today | – |
 | Client deny rules for ungated write tools | **now**; ten minutes | – |
 | Broker | **pulled forward by the owner, 2026-12-22** (backlog phase W). The old trigger, the agent writing on a schedule, wasn't met | today's write connections + chat approval |
-| Policy engine and tier 1 auto-approval | there's a log of repeated, boring tier 2 changes worth automating | chat approval |
+| Policy engine | **pulled forward with the broker** (backlog W3) | the tiers in change-control.md, applied by hand |
+| Tier 1 auto-approval | there's a log of repeated, boring tier 2 changes worth automating | chat approval |
 | Server-side denylist CI | other people contribute | local hooks + push protection |
 
 ## Mapping from today's pieces

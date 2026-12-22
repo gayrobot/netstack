@@ -73,7 +73,7 @@ Adopted by the owner 2026-12-22; design and requirements in [jit-design.md](jit-
 
 | ID | Item | Threat | Tier | Effort | Status |
 |---|---|---|---|---|---|
-| W1 | Vet the UniFi Terraform provider and Terraform itself: provenance, hash lock, and a read-only plan against the gateway that shows no changes after import. Test the two upstream issues listed in the design | T5 | 3 | M | open; first |
+| W1 | Vet the UniFi Terraform provider and Terraform itself: provenance, hash lock, and a plan against the gateway that shows no changes after import. The owner runs the import and plan where the agent can't read the state. The two upstream issues in the design need writes, so test them on a throwaway controller (D2's), not the gateway | T5 | 3 | M | open; first |
 | W2 | Pick the broker's host. None of today's machines clearly qualifies | T5, T6 | owner | S | open; owner's decision |
 | W3 | Broker and policy: hash, diff rendering, resource allowlist, restore-point check, expiry. Refuses tier 3 | T5 | 3 | L | open; needs W1 and W2 |
 | W4 | Approval on the phone: a passkey signature over the hash. Build a small page or adopt an app (build-or-adopt rubric) | T5, T6 | 3 | M | open; owner's decision on build or adopt |
