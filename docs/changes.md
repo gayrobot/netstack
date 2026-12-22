@@ -20,7 +20,13 @@ Template:
 - Why: per-call clicks approve fragments. One approval bound to an exact plan shows the owner the whole change, and the agent's side never holds the write credential
 - Diff: `jit-design.md` becomes the adopted target, with requirements and limits; the broker leaves the parking lot for backlog phase W (W1 to W6); `spec.md`, `change-control.md`, `README.md` and `CLAUDE.md` point to it. Rule 5 is unchanged
 - Build-or-adopt, per piece: Terraform provider, step 3 (adopt), vetting not done (W1); broker and policy, step 4 (build) presumed, existing tools not checked; phone approval, open (W4)
-- Rollback: revert the PR
+- Broker host (W2): a new VM on the VM host, and Claude Code comes off that host. Approved by the owner in chat, 2026-12-22. **Not done.** The owner's checklist (tier 3):
+  1. Check there's room for a small VM: free memory and disk
+  2. Note how Claude Code signs in there (`claude auth status`) and whether anything runs it on a schedule
+  3. Sign it out, uninstall it, and revoke any API key it used. Look through its settings folder before deleting it
+  4. Remove any agent key from the host's `authorized_keys`, and decide whether Remote Login, Screen Sharing and file sharing stay on
+  5. Tell the agent, which then updates `CLAUDE.md`, [spec.md](spec.md) and the host page
+- Rollback: revert the PR; reinstall Claude Code on the VM host if it was removed
 - Approved by / when: direction, owner, in chat, 2026-12-22; the wording, by merging
 
 ## 2026-11-05, refreshed 2026-12-03: Backlog B2, segmentation step 1 (create the IoT networks, zone and policies; no clients moved)

@@ -90,7 +90,7 @@ Open upstream issues that touch the same settings: DHCP DNS lost when a network 
 | VM host, and both VMs on it | Claude Code is installed on the host, which controls the VMs |
 | NAS | the agent's write connection is an administrator, containers included |
 
-**Proposed: a new VM on the VM host, used for nothing else.** Not yet approved. It costs the least access to remove, and it keeps the gateway credential off the NAS, which holds the backups and is the most valuable target. Before the broker goes there:
+**Decided: a new VM on the VM host, used for nothing else** (owner, 2026-12-22). Nothing is set up yet. It costs the least access to remove, and it keeps the gateway credential off the NAS, which holds the backups and is the most valuable target. Before the broker goes there:
 
 - Claude Code comes off the VM host, along with any credential it holds. The observer's collector for that host ([spec.md](spec.md)) still works: the agent writes the script in this repo and the owner installs it
 - No agent keeps a login to the host or the VM: SSH, Screen Sharing or file sharing. The owner checks this by hand
